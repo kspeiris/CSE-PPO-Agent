@@ -1,20 +1,30 @@
-test_aggregate_path (test_dashboard.ResultsTests.test_aggregate_path) ... ok
-test_bad_input (test_dashboard.ResultsTests.test_bad_input) ... ok
-test_causality_timestamps (test_dashboard.ResultsTests.test_causality_timestamps) ... ok
-test_charts (test_dashboard.ResultsTests.test_charts) ... ok
-test_drawdown (test_dashboard.ResultsTests.test_drawdown) ... ok
-test_reference_metrics (test_dashboard.ResultsTests.test_reference_metrics) ... ok
-test_replay (test_dashboard.ResultsTests.test_replay) ... ok
-test_run_integrity (test_dashboard.ResultsTests.test_run_integrity) ... ok
-test_pages (test_ui.UITests.test_pages) ... ok
+Dashboard data/chart suite: 8 tests passed.
+Streamlit UI suite: 1 test passed; all seven workspaces were navigated and the optimizer button was exercised.
+Checkpoint inference suite: 7 tests passed.
 
-----------------------------------------------------------------------
-Ran 9 tests in 7.842s
-
-OK
+Reproducible inference example:
+- Source: `my_results/`
+- Variant: PPO + LSTM
+- Seed: 42
+- As-of: 2023-01-02
+- Initialization: saved historical continuation
+- Deterministic action: Action 3 — Income focus — 10/10/80
+- Observation: 24 finite values
+- LSTM output: 3 steps × 3 funds
+- The action matches the first saved seed-42 evaluation action.
 
 Additional verification:
 - Streamlit 1.42.2 was used locally because the available interpreter is Python 3.9; deployment remains configured for Python 3.12 with Streamlit 1.50.0.
 - The real app server started at http://localhost:8501 and returned `ok` from `/_stcore/health`.
-- AppTest navigated through all six workspaces and switched policy/seed selections without exceptions.
+- AppTest navigated through all seven workspaces, switched policy/seed selections and ran the optimizer without exceptions.
+- Checkpoint compatibility, normalization dimensions, action mapping, forecast shapes, state initialization, fee/shift preview, invalid dates and model comparison are covered by `test_inference.py`.
 - Final desktop/mobile visual inspection remains a deployment-time browser check.
+
+V3 learned HOLD/REBALANCE verification:
+- `fundopt_v3.test_v3`: 4 tests passed.
+- `fundopt_v3.test_inference`: 3 tests passed across all six V3 checkpoints.
+- `streamlit_app.test_v3_ui`: 1 AppTest passed through the V3 HOLD dashboard path.
+- V3 full training completed for PPO + LSTM and PPO without LSTM, seeds 42, 73 and 101, with artifacts isolated in `v3_results/`.
+- V3 seed-42 PPO + LSTM, 2023-01-02, selected Action 4 HOLD with LKR 0 fee.
+- V3 seed-42 PPO + LSTM, 2023-01-13, selected Action 3 Income focus with LKR 226.88 preview fee.
+- V2 source artifacts and checkpoints were checksum-verified before and after the V3 implementation; only the dashboard app changed intentionally to expose the V3 family.
