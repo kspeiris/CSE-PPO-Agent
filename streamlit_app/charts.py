@@ -31,3 +31,7 @@ def donut(weights):
     fig=go.Figure(go.Pie(labels=FUNDS,values=[weights[f] for f in FUNDS],hole=.72,sort=False,marker=dict(colors=FUND_COLORS,line=dict(color='#101C2B',width=3)),textinfo='percent',hovertemplate='%{label}: %{percent}<extra></extra>'))
     fig.add_annotation(text='100%<br><span style="font-size:12px">allocated</span>',showarrow=False,font=dict(size=21,color='#E7F3FB'))
     return style(fig,270).update_layout(hovermode='closest',showlegend=False)
+
+def forecast(df):
+    fig=px.line(df,x='step_ahead',y='predicted_simple_return_%',color='fund',markers=True,color_discrete_sequence=FUND_COLORS)
+    return style(fig,320,'Simple return (%)').update_layout(xaxis_title='Step ahead',hovermode='x unified')
