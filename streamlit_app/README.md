@@ -1,6 +1,6 @@
 # FundOpt — Portfolio Research Lab
 
-A Streamlit dashboard for the CSE PPO Agent V2 research project. Six interactive workspaces: overview, performance analytics, allocations, agent diagnostics, historical replay, research & validation. Real saved experiment data only. No new training, checkpoint loading, inference, live trading or network data fetches. The replay rescales historical NAV trajectories, not a new backtest or new allocation policy.
+A Streamlit dashboard for the CSE PPO Agent V2 research project. Seven workspaces: overview, performance analytics, allocations, agent diagnostics, historical replay, research & validation, and AI Portfolio Optimizer. The first six use saved research artifacts; the optimizer loads trusted repository checkpoints for deterministic CPU inference on held-out historical dates. There is no retraining, live trading or network data fetch.
 
 ## Install locally (macOS / Linux)
 
@@ -12,6 +12,7 @@ source .venv-dashboard/bin/activate
 python -m pip install -r streamlit_app/requirements.txt
 python -m unittest discover -s streamlit_app -p 'test_dashboard.py' -v
 python -m unittest discover -s streamlit_app -p 'test_ui.py' -v
+python -m unittest discover -s streamlit_app -p 'test_inference.py' -v
 cd streamlit_app
 python -m streamlit run app.py
 ```
@@ -20,7 +21,15 @@ Open http://localhost:8501. Running inside `streamlit_app` loads its `.streamlit
 
 ## Data sources
 
-The sidebar offers the bundled reference experiment, `../my_results/` if present, and `../outputs/` if present. The local `my_results` source is preferred when present. Select another source explicitly if required; invalid/incomplete sources stop with an error, not a silent data substitution. Click Refresh saved results after training. The app uses file metadata to invalidate cached data when files change. The bundled data is copied from the supplied V2 outputs, not fabricated. It includes 482 test observations, six seed-level runs, training traces, forecast errors/audit, validation, fee sensitivity and experiment configuration. No raw workbook, checkpoints or private credentials are included in this dashboard-only package.
+The sidebar offers the bundled reference experiment, `../my_results/` if present, and `../outputs/` if present. The local `my_results` source is preferred for V2 saved research results. The AI Portfolio Optimizer's V2 family uses only repository-owned `my_results/` or `outputs/` checkpoint folders and the original workbook; the bundled snapshot intentionally has no checkpoints. The separately trained V3 family uses only the repository-owned `../v3_results/` directory and validates its five-action actor, frozen LSTM reuse, 19-feature normalization and 24-value observation shape. Select a model family explicitly; invalid/incomplete sources stop with an error, not a silent data substitution. The app uses file metadata to invalidate saved-result caches.
+
+## AI Portfolio Optimizer
+
+The V2 optimizer runs the existing `lstm_model.pt` and one of the verified `ppo_lstm_{seed}.pt` or `ppo_no_lstm_{seed}.pt` checkpoints. The V3 optimizer runs the separate `v3_results/ppo_v3_lstm_{seed}.pt` or `ppo_v3_no_lstm_{seed}.pt` checkpoints and exposes five policy outputs, including learned Action 4 HOLD. Both use the original three-fund NAV workbook, saved forecast audit, causal feature ordering and checkpoint-fitted normalization. The selectable inference window is the saved held-out period (2023-01-02 through 2024-12-31 in the supplied run), avoiding dates before the model training cutoff.
+
+Supported modes are a new equal-weight portfolio reset using the supplied capital, or a saved historical continuation using the selected seed's recorded weights and NAV. The policy uses deterministic actor argmax and exposes all four action probabilities. Target weights remain the original `(80,10,10)`, `(10,80,10)`, `(45,45,10)` and `(10,10,80)` fund actions. The displayed post-shift allocation is a zero-market-movement execution preview using the original 30 percentage-point shift cap and 0.125% fee; it is not a future realized holding.
+
+The V2 optimizer does not accept arbitrary stocks, risk tolerance, investment horizon conditioning, uploaded checkpoints, live CSE data or future-performance guarantees. V3 HOLD preserves units, charges no rebalance fee and allows weights to drift with subsequent NAV changes; V3 actions 0–3 retain the V2 gradual target-tracking and fee assumptions. PPO probabilities are not calibrated success probabilities. LSTM values are three-step fund log-return forecasts with simple-return equivalents shown separately. Historical metrics remain research evidence, not predictions.
 
 ## Streamlit Community Cloud
 
@@ -38,4 +47,6 @@ Mean metrics are arithmetic means across seed-level results. Mean NAV is a descr
 
 ## Tests and verification
 
-`TEST_RESULTS.txt` records the current local verification: 8 data/chart tests and 1 Streamlit AppTest page-navigation test pass. The real server was also started locally and its `/_stcore/health` endpoint returned `ok`. The available verification interpreter was Python 3.9, so it used Streamlit 1.42.2 for the smoke run; deployment remains pinned to Streamlit 1.50.0 and Python 3.12 in `requirements.txt`. The CSS is responsive-oriented; perform a final desktop/mobile visual inspection after launching the app before deployment. The application does not claim to implement live inference.
+`TEST_RESULTS.txt` records the data, UI and checkpoint-inference verification. The real server was also started locally and its `/_stcore/health` endpoint returned `ok`. The available verification interpreter was Python 3.9, so it used Streamlit 1.42.2 for the smoke run; deployment remains pinned to Streamlit 1.50.0 and Python 3.12 in `requirements.txt`. The CSS is responsive-oriented; perform a final desktop/mobile visual inspection after launching the app before deployment. Inference remains a retrospective historical research demonstration, not live trading.
+
+V3 training and inference are documented in `FUNDOPT_V3_REBALANCING_REPORT.md`. V2 artifacts and research results remain the baseline and are never overwritten by V3 training.
