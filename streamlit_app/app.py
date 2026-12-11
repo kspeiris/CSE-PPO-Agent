@@ -10,7 +10,7 @@ import pandas as pd
 import numpy as np
 from data_service import (SOURCES,METHODS,BENCH,FUNDS,TARGETS,METRICS,load_results,fingerprint,
                           runs_for,method_summary,nav_selection,drawdown,replay)
-from charts import line,bars,allocation,donut,forecast as forecast_chart
+from charts import line,bars,allocation,allocation_comparison,donut,forecast as forecast_chart
 from inference_service import result_csv
 
 st.set_page_config(page_title='FundOpt | Research Lab',page_icon='📈',layout='wide',initial_sidebar_state='expanded')
@@ -31,6 +31,7 @@ def cached_v3_runtime(source,variant,seed):
     return load_runtime(source,variant,seed)
 
 def money(x): return f'Rs. {x:,.0f}'
+def money2(x): return f'LKR {x:,.2f}'
 def pct(x): return f'{x:,.2f}%'
 def plot(fig,key): st.plotly_chart(fig,use_container_width=True,key=key,config={'displaylogo':False,'scrollZoom':False,'responsive':True})
 def download(df,name,label='Download CSV'):
@@ -93,23 +94,62 @@ def render_optimizer_result(result,title='Inference result'):
     st.download_button('Download inference CSV',csv.to_csv(index=False).encode('utf-8'),file_name='fundopt_inference.csv',mime='text/csv',key='inference_csv_'+result['variant'].replace(' ','_'))
     st.download_button('Download inference JSON',json.dumps(result,indent=2).encode('utf-8'),file_name='fundopt_inference.json',mime='application/json',key='inference_json_'+result['variant'].replace(' ','_'))
 
-def render_v3_optimizer_result(result):
+def render_v3_market_evidence(runtime,result):
+    """Show only causal, as-of historical market context behind the decision."""
+    as_of=pd.Timestamp(result['as_of'])
+    nav_columns=['Growth NAV','Balanced NAV','Income NAV']
+    prefix=runtime.nav.loc[:as_of,nav_columns]
+    recent=prefix.tail(30).reset_index().rename(columns={'index':'Date'})
+    indexed=recent.copy()
+    for column in nav_columns:
+        indexed[column]=100*indexed[column]/indexed[column].iloc[0]
+    st.subheader('Historical market evidence')
+    st.caption('Observed NAV context available at the selected historical date; no future rows are used.')
+    plot(line(indexed,nav_columns,height=300,y_title='Indexed NAV (first observed = 100)',names={
+        'Growth NAV':'Growth','Balanced NAV':'Balanced','Income NAV':'Income'}),'v3_recent_nav')
+    current=prefix.iloc[-1]
+    five=prefix.iloc[-1]/prefix.iloc[-6]-1 if len(prefix)>=6 else pd.Series(np.nan,index=nav_columns)
+    volatility=prefix.pct_change().tail(20).std(ddof=1)*np.sqrt(252)*100
+    market_table=pd.DataFrame([
+        {'Fund':fund.replace(' NAV',''),'Five-observation return (%)':100*five[fund],
+         'Twenty-observation annualized volatility (%)':volatility[fund],
+         'Latest NAV (LKR)':current[fund]}
+        for fund in nav_columns
+    ])
+    table(market_table.round(4))
+    indicator_rows=[]
+    for name,value in zip(result['feature_names'][:19],result['observation'][:19]):
+        if 'EMA' in name or 'MACD' in name or name.startswith('Observations'):
+            indicator_rows.append({'Policy input':name,'Normalized value':value})
+    with st.expander('Technical indicators and causal signal details'):
+        table(pd.DataFrame(indicator_rows).round(6))
+        table(pd.DataFrame([result['decision_evidence']]).rename(columns={
+            'macd_cross_at_as_of':'MACD cross at as-of',
+            'observations_since_last_causal_cross':'Observed rows since last causal cross',
+            'source_note':'Interpretation'}))
+
+def render_v3_optimizer_result(result,runtime=None):
     st.subheader('V3 learned rebalancing decision')
     st.caption(f"{result['variant']} · seed {result['seed']} · as of {result['as_of']} · {result['state_provenance']}")
-    a,b,c,d=st.columns(4)
+    decision_class=result['decision'].lower()
+    detail='No immediate simulated trade; the portfolio remains invested and NAV movement can naturally drift weights.' if result['decision']=='HOLD' else 'A target allocation was selected and the capped one-way shift preview is shown below.'
+    st.markdown(f'<div class="decision-banner {decision_class}"><span class="decision-label">System-generated decision</span><strong>{result["decision"]}</strong><span>{detail}</span></div>',unsafe_allow_html=True)
+    a,b,c,d,e=st.columns(5)
     a.metric('Rebalancing required?',result['decision'])
     b.metric('Selected action',f"Action {result['selected_action']}")
-    c.metric('Portfolio value',money(result['execution']['value_before_fee_lkr']))
-    d.metric('Estimated fee',money(result['execution']['estimated_fee_lkr']))
+    c.metric('Current value',money2(result['execution']['value_before_fee_lkr']))
+    d.metric('Estimated fee',money2(result['execution']['estimated_fee_lkr']))
+    e.metric('One-way turnover',f"{100*result['execution']['executed_turnover']:.2f}%")
+    a,b,c=st.columns(3)
+    a.metric('Post-fee value',money2(result['execution']['value_after_fee_lkr']))
+    b.metric('Immediate trade required','YES' if result['trade_required'] else 'NO')
+    c.metric('Shift limit',f"{100*result['execution']['shift_limit']:.2f}%")
     if result['decision']=='HOLD':
         st.success('HOLD selected by the frozen V3 policy. No simulated rebalance trades or rebalance fees are applied; future NAV movements may naturally change weights.')
     elif not result['trade_required']:
         st.info('A target-allocation action was selected, but the target already matches current weights at this decision instant; no immediate trade is previewed.')
     else:
         st.warning('REBALANCE selected by the frozen V3 policy. The preview applies the original gradual shift cap and fee assumptions.')
-    st.caption('Policy probabilities are model outputs, not calibrated success probabilities or guarantees.')
-    probs=pd.DataFrame(result['policy_probabilities']); probs['Probability (%)']=probs.pop('probability')*100
-    table(probs[['action','name','Probability (%)']].rename(columns={'action':'Action','name':'Policy output','Probability (%)':'Policy probability (%)'}).round(4))
     weights=[]
     for fund in ['Growth','Balanced','Income']:
         current=100*result['current_weights'][fund]['weight']
@@ -118,23 +158,39 @@ def render_v3_optimizer_result(result):
         weights.append({'Fund':fund,'Current weight (%)':current,'Target / HOLD reference (%)':target,
                         'Post-shift weight (%)':preview,'Change (pp)':preview-current,
                         'Post-shift amount (LKR)':result['preview_weights'][fund]['amount_lkr']})
-    st.subheader('Current, target and realized preview')
-    table(pd.DataFrame(weights).round(4))
+    weight_df=pd.DataFrame(weights).round(4)
+    st.subheader('Allocation comparison')
+    comparison=pd.DataFrame([
+        {'Portfolio':'Current',**{fund:result['current_weights'][fund]['weight'] for fund in ['Growth','Balanced','Income']}},
+        {'Portfolio':'Target / HOLD reference',**{fund:result['target_weights'][fund]['weight'] for fund in ['Growth','Balanced','Income']}},
+        {'Portfolio':'Post-shift preview',**{fund:result['preview_weights'][fund]['weight'] for fund in ['Growth','Balanced','Income']}},
+    ])
+    plot(allocation_comparison(comparison),'v3_allocation_comparison')
+    st.caption('The chart compares the current state, the selected target or HOLD reference, and the zero-market-movement shift preview.')
+    st.subheader('Fund-level execution details')
+    table(weight_df)
     st.caption(result['trade_status']+'. Post-shift values are a zero-market-movement execution preview, not future realized holdings.')
-    st.subheader('Observed decision evidence')
-    table(pd.DataFrame([result['decision_evidence']]).rename(columns={'macd_cross_at_as_of':'MACD cross at as-of','observations_since_last_causal_cross':'Observed rows since last causal cross','source_note':'Interpretation'}))
+    if runtime is not None:
+        render_v3_market_evidence(runtime,result)
     if result['forecast_rows']:
-        st.subheader('LSTM three-step forecast')
+        st.subheader('Causal LSTM forecast')
         f=pd.DataFrame(result['forecast_rows'])
         plot(forecast_chart(f),'v3_optimizer_forecast_'+result['variant'].replace(' ','_'))
         table(f.round(8))
-        st.caption('These are retrospective model outputs, not guaranteed future returns.')
+        st.caption('Forecast-assisted features are computed from data available by the selected date; these are retrospective model outputs, not guaranteed future returns.')
     else:
         st.info('V3 PPO without LSTM: forecast-assisted features and LSTM outputs are disabled.')
-    with st.expander('V3 inference provenance and observation'):
+    with st.expander('Advanced model evidence and provenance'):
+        st.caption('Policy probabilities are model outputs, not calibrated success probabilities or guarantees.')
+        probs=pd.DataFrame(result['policy_probabilities']); probs['Probability (%)']=probs.pop('probability')*100
+        table(probs[['action','name','Probability (%)']].rename(columns={'action':'Action','name':'Policy output','Probability (%)':'Policy probability (%)'}).round(4))
+        st.subheader('Causal decision evidence')
+        table(pd.DataFrame([result['decision_evidence']]).rename(columns={'macd_cross_at_as_of':'MACD cross at as-of','observations_since_last_causal_cross':'Observed rows since last causal cross','source_note':'Interpretation'}))
+        st.subheader('Checkpoint and observation contract')
         st.json({'ppo_checkpoint':result['ppo_checkpoint'],'lstm_checkpoint':result['lstm_checkpoint'],
                  'configuration':result['configuration'],'observation_dim':result['observation_dim'],
-                 'critic_value':result['critic_value'],'execution':result['execution']})
+                 'critic_value':result['critic_value'],'execution':result['execution'],
+                 'feature_names':result['feature_names'],'observation':result['observation']})
     from fundopt_v3.inference import result_csv as v3_result_csv
     csv=v3_result_csv(result)
     st.download_button('Download V3 inference CSV',csv.to_csv(index=False).encode('utf-8'),file_name='fundopt_v3_inference.csv',mime='text/csv',key='v3_inference_csv_'+result['variant'].replace(' ','_'))
@@ -142,7 +198,11 @@ def render_v3_optimizer_result(result):
 
 with st.sidebar:
     st.markdown('<div class="brand"><span class="brand-logo">F</span> FundOpt</div><div class="micro">PORTFOLIO RESEARCH LAB</div><div class="rule"></div>',unsafe_allow_html=True)
-    page=st.radio('Workspace',['Overview','Performance analytics','Fund allocations','Agent diagnostics','Historical replay','Research & validation','AI Portfolio Optimizer'],label_visibility='collapsed')
+    area=st.radio('Workspace area',['Portfolio Management','Research Analytics'],label_visibility='collapsed',key='workspace_area')
+    management_pages=['AI Rebalancing Agent','Overview','Fund allocations']
+    research_pages=['Performance analytics','Agent diagnostics','Historical replay','Research & validation']
+    st.markdown(f'<div class="sidebar-section">{area}</div>',unsafe_allow_html=True)
+    page=st.radio('Workspace',management_pages if area=='Portfolio Management' else research_pages,label_visibility='collapsed',key='workspace_page')
     st.markdown('---')
     st.caption('EXPERIMENT SETTINGS')
     available={k:v for k,v in SOURCES.items() if (v/'test_metrics.csv').is_file()}
@@ -331,24 +391,29 @@ elif page=='Research & validation':
     st.markdown('**References:** [Lim, Cao & Quek (2022)](https://doi.org/10.1007/s00521-021-06853-3) · [Schulman et al. (2017), PPO](https://arxiv.org/abs/1707.06347)')
     download(data['audit'],'forecast_audit.csv','Download forecast causality audit')
 
-elif page=='AI Portfolio Optimizer':
-    family=st.selectbox('Model family',['V2 four-action baseline','V3 learned HOLD / REBALANCE'],key='optimizer_model_family')
+elif page=='AI Rebalancing Agent':
+    hero('07 / AI rebalancing agent','AI Rebalancing Agent','Analyze a historical portfolio state with the frozen V3 PPO policy and inspect a transparent HOLD or REBALANCE decision.')
+    st.subheader('Analyze your portfolio')
+    family=st.selectbox('Model family',['V3 learned HOLD / REBALANCE','V2 four-action baseline'],key='optimizer_model_family')
     if family=='V3 learned HOLD / REBALANCE':
         from fundopt_v3.inference import (InferenceError,available_model_sources,available_seeds,
                                           inference_window,run_inference)
-        hero('07 / V3 model inference','Learned mutual-fund rebalancing','Run the frozen five-action V3 PPO policy: HOLD or select a target allocation.')
         st.warning('V3 is a retrospective research experiment. It has no live CSE feed, does not retrain during inference, and does not execute real trades.')
         sources=available_model_sources()
         if not sources:
             st.error('V3 checkpoints are not available. Run the isolated V3 training workflow first.')
             st.stop()
-        source=st.selectbox('V3 model artifact source',list(sources),key='v3_inference_source')
-        variant=st.selectbox('V3 AI strategy',['V3 PPO + LSTM','V3 PPO without LSTM'],key='v3_inference_variant')
-        seeds=available_seeds(source,variant)
-        if not seeds:
-            st.error('No verified V3 checkpoint seeds are available for the selected strategy.')
-            st.stop()
-        seed=st.selectbox('V3 trained model seed',seeds,key='v3_inference_seed')
+        with st.expander('Advanced model settings'):
+            source=st.selectbox('V3 model artifact source',list(sources),key='v3_inference_source')
+            variant=st.selectbox('V3 AI strategy',['V3 PPO + LSTM','V3 PPO without LSTM'],key='v3_inference_variant')
+            seeds=available_seeds(source,variant)
+            if not seeds:
+                st.error('No verified V3 checkpoint seeds are available for the selected strategy.')
+                st.stop()
+            seed=st.selectbox('V3 trained model seed',seeds,key='v3_inference_seed')
+            other_variant='V3 PPO without LSTM' if variant=='V3 PPO + LSTM' else 'V3 PPO + LSTM'
+            can_compare=seed in available_seeds(source,other_variant)
+            compare=st.checkbox('Compare against the other V3 variant',value=can_compare,disabled=not can_compare,key='v3_inference_compare')
         try:
             runtime=cached_v3_runtime(source,variant,seed)
             low,high=inference_window(runtime)
@@ -361,10 +426,7 @@ elif page=='AI Portfolio Optimizer':
         capital=300000.0
         if mode=='New portfolio (equal-weight reset)':
             capital=st.number_input('V3 initial investment capital (LKR)',min_value=1000.0,max_value=100000000.0,value=300000.0,step=10000.0,key='v3_inference_capital')
-        other_variant='V3 PPO without LSTM' if variant=='V3 PPO + LSTM' else 'V3 PPO + LSTM'
-        can_compare=seed in available_seeds(source,other_variant)
-        compare=st.checkbox('Compare against the other V3 variant',value=can_compare,disabled=not can_compare,key='v3_inference_compare')
-        run=st.button('Run V3 rebalancing decision',type='primary',use_container_width=True,key='v3_run_inference')
+        run=st.button('Analyze portfolio',type='primary',use_container_width=True,key='v3_run_inference')
         signature=('V3',source,variant,seed,str(as_of),mode,float(capital),bool(compare))
         if run:
             try:
@@ -382,7 +444,7 @@ elif page=='AI Portfolio Optimizer':
                 st.caption(str(exc))
         if st.session_state.get('v3_optimizer_signature')==signature:
             primary=st.session_state['v3_optimizer_primary']
-            render_v3_optimizer_result(primary)
+            render_v3_optimizer_result(primary,runtime)
             other=st.session_state.get('v3_optimizer_comparison')
             if other is not None:
                 st.subheader('V3 PPO + LSTM vs V3 PPO without LSTM')
@@ -399,7 +461,7 @@ elif page=='AI Portfolio Optimizer':
     else:
         from inference_service import (InferenceError,available_model_sources,available_seeds,
                                        comparison,inference_window,run_inference)
-        hero('07 / Model inference','AI portfolio optimizer','Run the saved V2 PPO/LSTM checkpoints on a causal held-out historical observation.')
+        st.subheader('V2 baseline inference')
         st.warning('Retrospective V2 research inference only. This workspace has no live CSE feed, does not retrain models, and is not an investment recommendation.')
         sources=available_model_sources()
         if not sources:
