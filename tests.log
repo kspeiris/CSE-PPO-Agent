@@ -1,0 +1,9 @@
+test_feature_causality (test_v2.Tests.test_feature_causality) ... ok
+test_flat_no_fee (test_v2.Tests.test_flat_no_fee) ... ok
+test_forecast_no_future_targets (test_v2.Tests.test_forecast_no_future_targets) ... ok
+test_next_close_and_fee (test_v2.Tests.test_next_close_and_fee) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.855s
+
+OK

@@ -1,0 +1,5 @@
+,Return %,Return %,Sharpe rf=0,Sharpe rf=0,Max drawdown %,Max drawdown %,cost,cost
+,mean,std,mean,std,mean,std,mean,std
+method,,,,,,,,
+PPO LSTM,70.43751547208042,,2.7874204459357985,,-9.78352743285681,,16400.794834545097,
+PPO no LSTM,46.78755318079795,,2.3528592499555656,,-10.345088008017022,,14594.59512979434,

@@ -1,0 +1,34 @@
+VAL 2021 A 42 2.1870824502660184
+VAL 2021 A 73 2.59319833378581
+VAL 2021 B 42 1.9573950712042405
+VAL 2021 B 73 2.694035774531656
+VAL 2022 A 42 0.6297319540848997
+VAL 2022 A 73 0.3690255660382298
+VAL 2022 B 42 1.040069714031875
+VAL 2022 B 73 -0.5773282499762505
+SELECTED {'name': 'A', 'episodes': 20, 'lr': 0.0003, 'risk': 0.25}
+TEST PPO LSTM 42 {'Final NAV (LKR)': np.float64(518188.3035433833), 'Return %': np.float64(72.7294345144611), 'Volatility %': np.float64(10.680631741720694), 'Max drawdown %': np.float64(-11.093215147140512), 'Sharpe rf=0': np.float64(2.7353745866245784)}
+TEST PPO LSTM 73 {'Final NAV (LKR)': np.float64(520640.92815219384), 'Return %': np.float64(73.54697605073129), 'Volatility %': np.float64(9.91127334519061), 'Max drawdown %': np.float64(-9.778499133917917), 'Sharpe rf=0': np.float64(2.9647931946808854)}
+TEST PPO LSTM 101 {'Final NAV (LKR)': np.float64(528795.8384550586), 'Return %': np.float64(76.26527948501956), 'Volatility %': np.float64(9.472777755451244), 'Max drawdown %': np.float64(-7.926515258373435), 'Sharpe rf=0': np.float64(3.1836263269111456)}
+TEST PPO no LSTM 42 {'Final NAV (LKR)': np.float64(550296.1607705514), 'Return %': np.float64(83.4320535901838), 'Volatility %': np.float64(9.715936959253396), 'Max drawdown %': np.float64(-9.8132404290733), 'Sharpe rf=0': np.float64(3.3215133743676852)}
+TEST PPO no LSTM 73 {'Final NAV (LKR)': np.float64(433179.6008993771), 'Return %': np.float64(44.39320029979237), 'Volatility %': np.float64(8.27871105392144), 'Max drawdown %': np.float64(-9.805852669073156), 'Sharpe rf=0': np.float64(2.3669117271562414)}
+TEST PPO no LSTM 101 {'Final NAV (LKR)': np.float64(505289.7109228312), 'Return %': np.float64(68.42990364094375), 'Volatility %': np.float64(10.827785520362214), 'Max drawdown %': np.float64(-12.916512764539046), 'Sharpe rf=0': np.float64(2.577518320946265)}
+                 method seed  Final NAV (LKR)  Return %  Volatility %  Max drawdown %  Sharpe rf=0      cost
+             Growth NAV    -       563370.844    87.790        13.718         -15.278        2.476     0.000
+           Balanced NAV    -       527243.539    75.748        10.060         -10.068        2.988     0.000
+             Income NAV    -       454267.714    51.423         4.850          -3.042        4.508     0.000
+Equal-weight buy & hold    -       514960.699    71.654         9.420          -9.627        3.054     0.000
+   Monthly equal-weight    -       514910.721    71.637         9.364          -9.504        3.071   128.755
+               PPO LSTM   42       518188.304    72.729        10.681         -11.093        2.735 16441.618
+               PPO LSTM   73       520640.928    73.547         9.911          -9.778        2.965 23149.647
+               PPO LSTM  101       528795.838    76.265         9.473          -7.927        3.184 23834.902
+            PPO no LSTM   42       550296.161    83.432         9.716          -9.813        3.322 15176.569
+            PPO no LSTM   73       433179.601    44.393         8.279          -9.806        2.367 20666.622
+            PPO no LSTM  101       505289.711    68.430        10.828         -12.917        2.578 21590.765
+            Return %         Sharpe rf=0  ... Max drawdown %       cost          
+                mean     std        mean  ...            std       mean       std
+method                                    ...                                    
+PPO LSTM      74.181   1.851       2.961  ...          1.591  21142.056  4085.093
+PPO no LSTM   65.418  19.693       2.755  ...          1.794  19144.652  3467.387
+
+[2 rows x 8 columns]
