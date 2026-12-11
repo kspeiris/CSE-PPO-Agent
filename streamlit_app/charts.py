@@ -32,6 +32,32 @@ def donut(weights):
     fig.add_annotation(text='100%<br><span style="font-size:12px">allocated</span>',showarrow=False,font=dict(size=21,color='#E7F3FB'))
     return style(fig,270).update_layout(hovermode='closest',showlegend=False)
 
+def allocation_comparison(df):
+    """Render the three portfolio states as horizontal stacked allocations."""
+    fig=go.Figure()
+    for i,fund in enumerate(FUNDS):
+        values=df[fund].astype(float)*100
+        fig.add_bar(
+            name=fund,
+            x=values,
+            y=df['Portfolio'],
+            orientation='h',
+            marker_color=FUND_COLORS[i],
+            text=values,
+            texttemplate='%{text:.1f}%',
+            textposition='inside',
+            hovertemplate=f'{fund}: %{{x:.2f}}%<extra></extra>',
+        )
+    return style(fig,320).update_layout(
+        barmode='stack',
+        xaxis_title='Allocation (%)',
+        yaxis_title=None,
+        xaxis=dict(range=[0,100],ticksuffix='%'),
+        yaxis=dict(categoryorder='array',categoryarray=['Post-shift preview','Target / HOLD reference','Current']),
+        hovermode='closest',
+        legend=dict(orientation='h',y=-0.24,x=0),
+    )
+
 def forecast(df):
     fig=px.line(df,x='step_ahead',y='predicted_simple_return_%',color='fund',markers=True,color_discrete_sequence=FUND_COLORS)
     return style(fig,320,'Simple return (%)').update_layout(xaxis_title='Step ahead',hovermode='x unified')
