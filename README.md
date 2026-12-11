@@ -18,9 +18,9 @@ Windows PowerShell activation: `.venv\Scripts\Activate.ps1`. Original workbook i
 
 ## FundOpt Streamlit dashboard
 
-`streamlit_app/` contains the read-only **FundOpt — Portfolio Research Lab** dashboard. It preserves the PPO/LSTM training code and uses saved experiment artifacts; opening the app does not retrain models, load checkpoints, fetch network data, or make live-trading decisions. The six workspaces are Overview, Performance Analytics, Fund Allocations, Agent Diagnostics, Historical Replay, and Research & Validation.
+`streamlit_app/` contains the **FundOpt — Portfolio Research Lab** dashboard. The six research workspaces remain read-only over saved experiment artifacts; the seventh **AI Portfolio Optimizer** workspace can load trusted local PPO/LSTM checkpoints and run deterministic CPU inference on held-out historical dates. Opening the app never retrains models, fetches network data, or makes live-trading decisions.
 
-The dashboard prefers `my_results/`, supports `outputs/` as an explicitly selectable alternative, and includes a bundled reference snapshot under `streamlit_app/data/`. The replay page rescales an existing historical NAV trajectory to a chosen starting balance and date range; it is not a new backtest or future-return forecast.
+The dashboard prefers `my_results/`, supports `outputs/` as an explicitly selectable V2 alternative for saved research results and model artifacts, and includes a bundled reference snapshot under `streamlit_app/data/`. The replay page rescales an existing historical NAV trajectory to a chosen starting balance and date range; it is not a new backtest. The V2 optimizer remains a four-action baseline. The separately trained V3 optimizer in `v3_results/` adds a learned fifth HOLD action and reports HOLD/REBALANCE execution semantics. Both are limited to the trained three-fund universe, verified held-out historical dates, and frozen CPU checkpoints; neither supports arbitrary stocks, live data, risk-tolerance conditioning or investment advice.
 
 For a clean dashboard environment, use Python 3.12 as configured for Streamlit Community Cloud:
 
@@ -30,9 +30,20 @@ source .venv-dashboard/bin/activate
 python -m pip install -r streamlit_app/requirements.txt
 python -m unittest discover -s streamlit_app -p 'test_dashboard.py' -v
 python -m unittest discover -s streamlit_app -p 'test_ui.py' -v
+python -m unittest discover -s streamlit_app -p 'test_inference.py' -v
 cd streamlit_app
 python -m streamlit run app.py
 ```
+
+To train the isolated V3 learned-HOLD experiment, run a smoke test first and then the predefined validation/test protocol. V3 never writes to `my_results/` or `outputs/`:
+
+```bash
+python -m fundopt_v3.train --smoke --out /private/tmp/fundopt-v3-smoke
+python -m fundopt_v3.train --out v3_results
+python -m unittest -v fundopt_v3.test_v3 fundopt_v3.test_inference
+```
+
+V3 reuses the frozen V2 LSTM checkpoint, expands only the PPO actor to five actions, and stores checkpoints, decision ledgers, allocation paths, validation metrics, baselines and diagnostic charts in `v3_results/`. The dashboard's AI Portfolio Optimizer lets the user select either the V2 four-action baseline or the V3 learned HOLD/REBALANCE family.
 
 For Streamlit Community Cloud, use `streamlit_app/app.py` as the main file path and Python 3.12. Review publication permissions for research data before pushing; the dashboard's CSV downloads expose the selected saved artifacts. No deployment or live service is configured by this repository.
 

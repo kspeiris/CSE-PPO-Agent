@@ -1,0 +1,238 @@
+{
+  "version": "3.0.0",
+  "model_family": "five-action PPO with learned HOLD",
+  "config": {
+    "name": "A",
+    "episodes": 20,
+    "lr": 0.0003,
+    "risk": 0.25
+  },
+  "validation_configs": [
+    {
+      "name": "A",
+      "episodes": 20,
+      "lr": 0.0003,
+      "risk": 0.25
+    },
+    {
+      "name": "B",
+      "episodes": 35,
+      "lr": 0.0001,
+      "risk": 0.75
+    }
+  ],
+  "validation_seeds": [
+    42,
+    73
+  ],
+  "test_seeds": [
+    42,
+    73,
+    101
+  ],
+  "train_start": "2017-01-02 00:00:00",
+  "train_end": "2022-09-30 00:00:00",
+  "test_start": "2023-01-02 00:00:00",
+  "test_end": "2024-12-31 00:00:00",
+  "observation_dim": 24,
+  "action_count": 5,
+  "action_names": [
+    "Growth focus",
+    "Balanced focus",
+    "Growth + Balanced",
+    "Income focus",
+    "HOLD"
+  ],
+  "hold_semantics": "No simulated rebalance trades, no rebalance fees, natural NAV-driven weight drift.",
+  "rebalance_semantics": "V2 target tracking, 30 percentage-point shift cap, 0.125% fee on executed buy-plus-sell turnover.",
+  "lstm_source": "V2 my_results/lstm_model.pt; reused frozen, not retrained",
+  "source_manifest": {
+    "CSE_Daily_Formula_Fund_Builder_15_Stocks.xlsx": {
+      "bytes": 3107814,
+      "sha256": "3f547e96baa0226142b26061dbe92f5ff5c18c30c49df30e884a11e0a3bcc250"
+    },
+    "ppo_v2.py": {
+      "bytes": 10657,
+      "sha256": "aeee5e546bf89f1a7bfe47beaafe541f40bb7d95af421b699b8d25f5aebb309a"
+    },
+    "ppo_agent.py": {
+      "bytes": 8151,
+      "sha256": "d7563bd13560bdf87c1b31968d4c3eb59168f5abcf90403e4052458f1f4b03d6"
+    },
+    "my_results/forecast_audit.csv": {
+      "bytes": 408997,
+      "sha256": "7d7ea8c4ac4a810305ec84537d612fb7bd496e6bc81e848cf58b719390b00123"
+    },
+    "my_results/lstm_model.pt": {
+      "bytes": 23417,
+      "sha256": "e5fabaa482050e88d74e04cdc7afcfa7db5b98cb5ddac04a7eebbca525e2315e"
+    }
+  },
+  "model_manifest": [
+    {
+      "variant": "V3 PPO + LSTM",
+      "seed": 42,
+      "checkpoint": "ppo_v3_lstm_42.pt",
+      "actions": "actions_v3_lstm_42.csv",
+      "allocations": "allocations_v3_lstm_42.csv"
+    },
+    {
+      "variant": "V3 PPO + LSTM",
+      "seed": 73,
+      "checkpoint": "ppo_v3_lstm_73.pt",
+      "actions": "actions_v3_lstm_73.csv",
+      "allocations": "allocations_v3_lstm_73.csv"
+    },
+    {
+      "variant": "V3 PPO + LSTM",
+      "seed": 101,
+      "checkpoint": "ppo_v3_lstm_101.pt",
+      "actions": "actions_v3_lstm_101.csv",
+      "allocations": "allocations_v3_lstm_101.csv"
+    },
+    {
+      "variant": "V3 PPO without LSTM",
+      "seed": 42,
+      "checkpoint": "ppo_v3_no_lstm_42.pt",
+      "actions": "actions_v3_no_lstm_42.csv",
+      "allocations": "allocations_v3_no_lstm_42.csv"
+    },
+    {
+      "variant": "V3 PPO without LSTM",
+      "seed": 73,
+      "checkpoint": "ppo_v3_no_lstm_73.pt",
+      "actions": "actions_v3_no_lstm_73.csv",
+      "allocations": "allocations_v3_no_lstm_73.csv"
+    },
+    {
+      "variant": "V3 PPO without LSTM",
+      "seed": 101,
+      "checkpoint": "ppo_v3_no_lstm_101.pt",
+      "actions": "actions_v3_no_lstm_101.csv",
+      "allocations": "allocations_v3_no_lstm_101.csv"
+    }
+  ],
+  "smoke": false,
+  "artifact_manifest": {
+    "v3_results/allocations_v3_no_lstm_42.csv": {
+      "bytes": 46337,
+      "sha256": "ae226bc45d984f711168579b6dd305023e351cd1b23d1d9e2ac7bc7cb4140bfa"
+    },
+    "v3_results/v3_baseline_comparison.csv": {
+      "bytes": 3231,
+      "sha256": "f3a531055cbb4e99f1aa45bac4f30460773c3f537f66cc761c008edbc5f2732b"
+    },
+    "v3_results/actions_v3_no_lstm_101.csv": {
+      "bytes": 21095,
+      "sha256": "56967cfa061a76afeb598d42b8c0075453725acddcb783f6a08cd72f89c2db62"
+    },
+    "v3_results/actions_v3_lstm_101.csv": {
+      "bytes": 28043,
+      "sha256": "8ad437f50adb818ef97385772adc595641e787f0217615a8bac1407ec2b63104"
+    },
+    "v3_results/allocations_v3_no_lstm_101.csv": {
+      "bytes": 49932,
+      "sha256": "9c6edaf4b7d1c620b11e053e93d224c0190f0486840d87519394f73654d7c700"
+    },
+    "v3_results/allocations_v3_lstm_42.csv": {
+      "bytes": 50327,
+      "sha256": "9f4c5a1e180187b897a80d2463f033bb63b72190bf982102fda305ca7a6312fb"
+    },
+    "v3_results/v3_fee_sensitivity.csv": {
+      "bytes": 3228,
+      "sha256": "e4d06d2c155220887c6b7a40fce14f621e758d81cd473b35e8abffe88d1fd4cf"
+    },
+    "v3_results/v3_test_nav.csv": {
+      "bytes": 102640,
+      "sha256": "afa9de5a0aeb83363a9eaccb90db68a74c7c30f2fbb705b1f2e755da32d5934b"
+    },
+    "v3_results/v3_training.png": {
+      "bytes": 212577,
+      "sha256": "5ef6f21616ac4a0d249f743343ac2a8d9ff2ac5b91f47a67bce15beadf573e8b"
+    },
+    "v3_results/actions_v3_lstm_73.csv": {
+      "bytes": 27979,
+      "sha256": "b546a5253dce5e1e3f389d359b72b181ce44d2f1e1d4ec682cf750de31e076b0"
+    },
+    "v3_results/v3_test_metrics.csv": {
+      "bytes": 2223,
+      "sha256": "9a665f496992800631cd7bda2a082130a19d073e993c454915782653cb67d5e8"
+    },
+    "v3_results/lstm_model.pt": {
+      "bytes": 23417,
+      "sha256": "e5fabaa482050e88d74e04cdc7afcfa7db5b98cb5ddac04a7eebbca525e2315e"
+    },
+    "v3_results/actions_v3_no_lstm_73.csv": {
+      "bytes": 21665,
+      "sha256": "d90940e338a63532f2319fe43f3517a6e4d59a325672028d277d4935e02780f7"
+    },
+    "v3_results/v3_allocations.png": {
+      "bytes": 128583,
+      "sha256": "c282a7780982de5ae37b11a0e66883ecf272ed0065b41c3706049b7bba9cc4d7"
+    },
+    "v3_results/allocations_v3_lstm_101.csv": {
+      "bytes": 44470,
+      "sha256": "f15022f8c149757154df4140eb3bf5b0c31f0142bed39fb3b660b55fb56a83c2"
+    },
+    "v3_results/v3_test_nav.png": {
+      "bytes": 225064,
+      "sha256": "ded04eedde211ab204b96052cfb7cc9403cf292a9de2635d3e5dc0b3c48c76a1"
+    },
+    "v3_results/v3_training.csv": {
+      "bytes": 5067,
+      "sha256": "29c9ef3f068589913e6e4b77cf5ab43e533047628bd0e7ad31e756ae05528bbe"
+    },
+    "v3_results/ppo_v3_lstm_42.pt": {
+      "bytes": 26799,
+      "sha256": "d961992f375bf59ad8436c188cb6c2cfc7a31dc0724e56f7b27b475a44d80410"
+    },
+    "v3_results/actions_v3_no_lstm_42.csv": {
+      "bytes": 22000,
+      "sha256": "67bc46c485fa45de50ac8905cc965cdb69d32a01b021b45026d838ca428cfecb"
+    },
+    "v3_results/actions_v3_lstm_42.csv": {
+      "bytes": 26167,
+      "sha256": "ab1b731d3c40269f3e04076f5a94587fd63830badda171245298ac9a075d816f"
+    },
+    "v3_results/ppo_v3_lstm_101.pt": {
+      "bytes": 26813,
+      "sha256": "a466c031b70820c7b1cbe4ac91b116d7ba7ca94227e9aa30f3a17a5556d2cf21"
+    },
+    "v3_results/ppo_v3_lstm_73.pt": {
+      "bytes": 26799,
+      "sha256": "b5551bb39d5ea29299799419bf5aa6909f4b34fbe5f60d19cd2f33837b6909bb"
+    },
+    "v3_results/allocations_v3_lstm_73.csv": {
+      "bytes": 45128,
+      "sha256": "038854af259b9a63b06483387c50c97b5eb2ac5e9796399b9a2b121dacf4bc9a"
+    },
+    "v3_results/v3_validation_runs.csv": {
+      "bytes": 3662,
+      "sha256": "b5ebecd79f6cae2e816eacb63dc81843f33d03debf80c70b4df70de280a9404e"
+    },
+    "v3_results/ppo_v3_no_lstm_73.pt": {
+      "bytes": 26841,
+      "sha256": "9212c5a83162159b1d2376eff7ebf278a2d4736f155f3a7e2fb195fd67e612cd"
+    },
+    "v3_results/forecast_audit.csv": {
+      "bytes": 408997,
+      "sha256": "7d7ea8c4ac4a810305ec84537d612fb7bd496e6bc81e848cf58b719390b00123"
+    },
+    "v3_results/ppo_v3_no_lstm_101.pt": {
+      "bytes": 26855,
+      "sha256": "1ed0b98e91e0c965b2e8421dc0a6e4b4139721e9409bb2b10524ba209a5f3a1c"
+    },
+    "v3_results/ppo_v3_no_lstm_42.pt": {
+      "bytes": 26841,
+      "sha256": "c37264de6367baddf6dadd04c9f37ebec0ee0bd47963daae088e13b31ca253e4"
+    },
+    "v3_results/v3_seed_summary.csv": {
+      "bytes": 909,
+      "sha256": "c29d911f6224219ebbbd024f2fea1d3393c01a1d97c4f6903b85be617fe08e69"
+    },
+    "v3_results/allocations_v3_no_lstm_73.csv": {
+      "bytes": 45288,
+      "sha256": "8860c07311e038527b34bacdb660ce837d1673585e3d1a6ce2d798f42a19d409"
+    }
+  }
+}
