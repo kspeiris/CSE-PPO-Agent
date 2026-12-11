@@ -1,0 +1,22 @@
+.stApp {background: radial-gradient(ellipse at 85% 0%, #122b3d 0%, #0b1420 43%);}
+[data-testid="stSidebar"] {background:#0D1928;border-right:1px solid #24354a;}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding:9px 10px;border-radius:8px;margin:1px 0;}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#1B3044;}
+[data-testid="stHeader"] {background:rgba(11,20,32,.75);}
+.block-container {max-width:1500px;padding-top:2.5rem;padding-bottom:3rem;}
+[data-testid="stMetric"] {background:linear-gradient(135deg,#17283B,#111E2D);border:1px solid #263A4E;padding:16px 18px;border-radius:14px;min-height:116px;}
+[data-testid="stMetricLabel"] p {color:#A6B9CC;font-size:.85rem;}
+[data-testid="stMetricValue"] {font-size:clamp(1.25rem,2.15vw,2rem);font-weight:650;letter-spacing:-.035em;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-color:#25384A;border-radius:14px;background:rgba(17,30,45,.55);}
+.brand {font-size:1.52rem;font-weight:750;letter-spacing:-.06em;color:#F2F8FF;display:flex;gap:10px;align-items:center;}
+.brand-logo {display:inline-grid;place-items:center;width:35px;height:35px;background:#35DFC0;color:#0B1420;border-radius:10px;font-weight:900;letter-spacing:-.1em;}
+.eyebrow {color:#35DFC0;font-size:.69rem;font-weight:750;letter-spacing:.16em;text-transform:uppercase;margin-bottom:7px;}
+.hero {border:1px solid #29465B;background:linear-gradient(110deg,#142A3D,#10202D);border-radius:18px;padding:23px 26px;margin-bottom:18px;}
+.hero h1 {margin:0;padding:0;font-size:clamp(1.7rem,3vw,2.5rem);font-weight:740;letter-spacing:-.045em;}
+.hero p {color:#AEC1D3;margin:8px 0 0;font-size:.94rem;line-height:1.55;}
+.micro {color:#9DB2C7;font-size:.78rem;line-height:1.65;}
+.rule {height:1px;background:#25384A;margin:17px 0;}
+h2,h3 {letter-spacing:-.025em;}
+[data-testid="stCaptionContainer"] {color:#A9BDCE;}
+.stDownloadButton button,.stButton button {border-radius:9px;border-color:#38576A;}
+@media (max-width:700px){.block-container{padding-top:3rem;padding-left:1rem;padding-right:1rem}.hero{padding:18px}[data-testid="stMetric"]{min-height:90px}}
