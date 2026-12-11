@@ -1,0 +1,20 @@
+test_aggregate_path (test_dashboard.ResultsTests.test_aggregate_path) ... ok
+test_bad_input (test_dashboard.ResultsTests.test_bad_input) ... ok
+test_causality_timestamps (test_dashboard.ResultsTests.test_causality_timestamps) ... ok
+test_charts (test_dashboard.ResultsTests.test_charts) ... ok
+test_drawdown (test_dashboard.ResultsTests.test_drawdown) ... ok
+test_reference_metrics (test_dashboard.ResultsTests.test_reference_metrics) ... ok
+test_replay (test_dashboard.ResultsTests.test_replay) ... ok
+test_run_integrity (test_dashboard.ResultsTests.test_run_integrity) ... ok
+test_pages (test_ui.UITests.test_pages) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 7.842s
+
+OK
+
+Additional verification:
+- Streamlit 1.42.2 was used locally because the available interpreter is Python 3.9; deployment remains configured for Python 3.12 with Streamlit 1.50.0.
+- The real app server started at http://localhost:8501 and returned `ok` from `/_stcore/health`.
+- AppTest navigated through all six workspaces and switched policy/seed selections without exceptions.
+- Final desktop/mobile visual inspection remains a deployment-time browser check.
